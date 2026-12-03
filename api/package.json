@@ -4,9 +4,20 @@
   "description": "Minimal API för kompletteringsuppgift – fokus på DevOps",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "jest",
+    "docs": "node scripts/generate-openapi.js"
+  },
+  "jest": {
+    "testEnvironment": "node"
   },
   "dependencies": {
+    "cors": "^2.8.5",
     "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0",
+    "swagger-jsdoc": "^6.2.8"
   }
 }
