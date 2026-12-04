@@ -1,0 +1,135 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # 1) Installera, testa och bygg frontend + backend
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checka ut koden
+        uses: actions/checkout@v4
+
+      # Prestanda: cache: npm använder actions/cache under huven och
+      # återanvänder npm-cachen mellan körningar => snabbare npm ci.
+      - name: Installera Node.js (med npm-cache)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            frontend/package-lock.json
+
+      - name: Installera beroenden (API)
+        working-directory: api
+        run: npm ci
+
+      - name: Installera beroenden (frontend)
+        working-directory: frontend
+        run: npm ci
+
+      - name: Testa API
+        working-directory: api
+        run: npm test
+        env:
+          NODE_ENV: test
+
+      - name: Testa frontend
+        working-directory: frontend
+        run: npm test
+
+      - name: Bygg frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Generera API-dokumentation (OpenAPI)
+        working-directory: api
+        run: npm run docs
+
+      - name: Spara API-dokumentationen som artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-docs
+          path: api/docs
+
+      # Säkerställer att Dockerfilerna fortfarande bygger
+      - name: Bygg Docker-images
+        run: |
+          docker build -t komplettering-api ./api
+          docker build -t komplettering-frontend ./frontend
+
+  # 2) Säkerhetsanalys med CodeQL (GitHubs AI-/regelbaserade kodgranskning)
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    steps:
+      - name: Checka ut koden
+        uses: actions/checkout@v4
+
+      - name: Initiera CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Kör CodeQL-analys
+        uses: github/codeql-action/analyze@v3
+
+  # 3) Publicera API-dokumentationen till GitHub Pages (bara på main)
+  publish-docs:
+    needs: test-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Hämta dokumentationen
+        uses: actions/download-artifact@v4
+        with:
+          name: api-docs
+          path: docs
+
+      - name: Ladda upp till Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Publicera på GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # 4) Deploy – körs BARA om test-and-build OCH codeql lyckades, och bara på main
+  deploy:
+    needs: [test-and-build, codeql]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+      FRONTEND_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+    steps:
+      - name: Deploya API till Render
+        if: env.API_HOOK != ''
+        run: curl -fsS -X POST "$API_HOOK" && echo "API-deploy triggad"
+
+      - name: Deploya frontend till Render
+        if: env.FRONTEND_HOOK != ''
+        run: curl -fsS -X POST "$FRONTEND_HOOK" && echo "Frontend-deploy triggad"
+
+      - name: Varning om secrets saknas
+        if: env.API_HOOK == '' || env.FRONTEND_HOOK == ''
+        run: echo "::warning::Deploy hooks saknas. Lägg till RENDER_API_DEPLOY_HOOK och RENDER_FRONTEND_DEPLOY_HOOK under Settings → Secrets and variables → Actions."
