@@ -6,10 +6,10 @@ Fullstack-app (Express-API + React-frontend) med Docker, automatiserade tester, 
 
 | Del | URL |
 |---|---|
-| Frontend | `https://<ditt-frontend-namn>.onrender.com` |
-| API | `https://<ditt-api-namn>.onrender.com` |
-| Hälsokontroll | `https://<ditt-api-namn>.onrender.com/health` |
-| API-dokumentation | `https://<ditt-github-namn>.github.io/<repo-namn>/` |
+| Frontend | https://avancerad-fullstack-komplettering-1.onrender.com |
+| API | https://avancerad-fullstack-komplettering-l616.onrender.com |
+| Hälsokontroll | https://avancerad-fullstack-komplettering-l616.onrender.com/health |
+| API-dokumentation | https://davidtheme.github.io/avancerad-fullstack-komplettering/ |
 
 > Render free tier somnar efter inaktivitet – första anropet kan ta ~50 sekunder.
 
