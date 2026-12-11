@@ -3,8 +3,10 @@ const cors = require('cors');
 
 const app = express();
 
-// CORS: tillåt frontend-domänen (sätts via CORS_ORIGIN i molnet), annars alla.
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+// CORS: tillåt bara frontend-domänen (CORS_ORIGIN sätts i molnet).
+// Ingen fallback till '*' (CodeQL: js/cors-permissive-configuration) –
+// lokalt utan Docker körs frontend på http://localhost:5173.
+app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json());
 
 // Enkel request-loggning: metod, sökväg, statuskod och svarstid.
@@ -12,8 +14,14 @@ app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
     if (process.env.NODE_ENV !== 'test') {
+      // Användarstyrd data (URL:en) skickas som argument, inte som del av formatsträngen.
       console.log(
-        `[${new Date().toISOString()}] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start} ms)`
+        '[%s] %s %s -> %d (%d ms)',
+        new Date().toISOString(),
+        req.method,
+        req.originalUrl,
+        res.statusCode,
+        Date.now() - start
       );
     }
   });
@@ -81,7 +89,8 @@ app.use((req, res) => {
 // Central felhantering med loggning
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(`[ERROR] ${req.method} ${req.originalUrl}:`, err.stack || err);
+  // Formatsträngen är fast; URL:en skickas som argument (CodeQL: js/tainted-format-string).
+  console.error('[ERROR] %s %s:', req.method, req.originalUrl, err.stack || err);
   res.status(500).json({ error: 'Internal server error' });
 });
 

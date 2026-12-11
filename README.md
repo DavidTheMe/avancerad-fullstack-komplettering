@@ -73,7 +73,7 @@ Faller ett test blir `test-and-build` rött och `deploy` körs inte – inget de
 
 Både API och frontend körs på [Render](https://render.com). Auto-deploy är avstängt i Render så att det **bara** är pipelinen som deployar (efter gröna tester).
 
-1. **API:** New → Web Service → koppla repot. Root Directory: `api`, Runtime: Docker, Health Check Path: `/health`. Miljövariabler: `CORS_ORIGIN` = frontend-URL:en (eller `*`). Render sätter `PORT` själv.
+1. **API:** New → Web Service → koppla repot. Root Directory: `api`, Runtime: Docker, Health Check Path: `/health`. Miljövariabler: `CORS_ORIGIN` = frontend-URL:en (krävs – annars tillåts bara `http://localhost:5173`). Render sätter `PORT` själv.
 2. **Frontend:** New → Static Site → samma repo. Root Directory: `frontend`, Build Command: `npm ci && npm run build`, Publish Directory: `dist`. Miljövariabel: `VITE_API_URL` = API:ets URL (t.ex. `https://<ditt-api-namn>.onrender.com`).
 3. På båda tjänsterna: Settings → **Auto-Deploy: Off**, och kopiera **Deploy Hook**-URL:en.
 4. I GitHub: Settings → Secrets and variables → Actions → lägg till `RENDER_API_DEPLOY_HOOK` och `RENDER_FRONTEND_DEPLOY_HOOK`.
