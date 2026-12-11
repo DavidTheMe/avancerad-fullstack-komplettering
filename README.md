@@ -64,8 +64,8 @@ Fil: [.github/workflows/ci.yml](.github/workflows/ci.yml)
 |---|---|---|
 | `test-and-build` | Checkout → Node 22 med npm-cache → `npm ci` (api + frontend) → `npm test` (båda) → `npm run build` → genererar OpenAPI → bygger båda Docker-images | Alltid |
 | `codeql` | Säkerhetsanalys av JavaScript-koden med GitHub CodeQL | Alltid |
-| `publish-docs` | Publicerar API-dokumentationen till GitHub Pages | Push till `main`, efter `test-and-build` |
-| `deploy` | Anropar Renders deploy hooks för API och frontend | Push till `main`, **endast om** `test-and-build` och `codeql` lyckades |
+| `publish-docs` | Publicerar API-dokumentationen till GitHub Pages | Push eller manuell körning på `main`, efter `test-and-build` |
+| `deploy` | Anropar Renders deploy hooks för API och frontend | Push eller manuell körning på `main`, **endast om** `test-and-build` och `codeql` lyckades. Aldrig vid pull request. |
 
 Faller ett test blir `test-and-build` rött och `deploy` körs inte – inget deployas.
 
